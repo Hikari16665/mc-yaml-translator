@@ -121,13 +121,24 @@ jobs:
         uses: actions/download-artifact@v6
         with:
           name: mc-yaml-translator-windows
-          path: dist
+          # Artifact preserves workspace-relative paths, including the
+          # dist/ prefix on the exe and root-level config/README files.
+          # Extract at the workspace root so the exe is at
+          # dist/mc-yaml-translator.exe, not dist/dist/.
+          path: .
 
-      - name: Attach to GitHub Release
+      - name: Attach assets to a draft GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           files: |
             dist/mc-yaml-translator.exe
-            dist/config.toml.example
+            config.toml.example
           generate_release_notes: true
           fail_on_unmatched_files: true
+          overwrite_files: true
+          draft: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          draft: false
