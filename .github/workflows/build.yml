@@ -118,7 +118,7 @@ jobs:
       contents: write
     steps:
       - name: Download Windows artifact
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@v8
         with:
           name: mc-yaml-translator-windows
           # Artifact preserves workspace-relative paths, including the
