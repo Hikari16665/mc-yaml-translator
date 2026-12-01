@@ -1,0 +1,38 @@
+name: 缺陷反馈
+description: 翻译失败、崩溃、输出不对，或 Windows exe 有问题
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: 请尽量附上不含 API 密钥的配置片段和失败报告。不要粘贴 `config.toml` 里的 `api_key`。
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: 例如 v0.2.1 的 exe，或源码的 commit。
+      placeholder: v0.2.1
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: 你是怎么运行的
+      options:
+        - Windows exe（Releases）
+        - 从源码 pip install / python -m
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 发生了什么
+      description: 期望结果、实际结果，以及是否可复现。
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 错误信息或失败报告
+      description: 可以贴控制台输出，或 `*.failures.txt` 的内容（请先去掉密钥和完整 base_url 中的私有信息）。
+      render: text

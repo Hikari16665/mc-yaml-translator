@@ -1,3 +1,4 @@
+# Replaces the existing .github/workflows/build.yml (do not keep both).
 name: Build
 
 on:
@@ -8,10 +9,59 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
-  test-and-build:
+  test:
+    name: Test (Python ${{ matrix.python-version }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.12"]
+        include:
+          - os: ubuntu-latest
+            python-version: "3.13"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install package and dev deps
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Show installed versions
+        run: python -m pip freeze
+
+      - name: Lint (syntax / undefined names)
+        run: |
+          python -m pip install "ruff>=0.8,<1"
+          python -m ruff check src tests
+
+      - name: Run tests
+        run: python -m pytest -q
+
+  build-windows:
+    name: Build Windows exe
+    needs: test
+    # PRs only run tests. Build the exe on main, version tags, or manual dispatch.
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'push'
+          && (github.ref == 'refs/heads/main'
+              || startsWith(github.ref, 'refs/tags/v')))
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -21,15 +71,13 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+          cache: pip
 
-      - name: Install package and dev deps
+      - name: Install package, dev deps, and PyInstaller
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
-          python -m pip install pyinstaller
-
-      - name: Run tests
-        run: python -m pytest -q
+          python -m pip install "pyinstaller>=6.3,<7"
 
       - name: Build one-file console exe
         run: >
@@ -61,12 +109,25 @@ jobs:
             README.md
           if-no-files-found: error
 
-      - name: Attach to GitHub Release (tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
+  release:
+    name: Attach to GitHub Release
+    needs: build-windows
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v6
+        with:
+          name: mc-yaml-translator-windows
+          path: dist
+
+      - name: Attach to GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           files: |
             dist/mc-yaml-translator.exe
-            config.toml.example
+            dist/config.toml.example
           generate_release_notes: true
           fail_on_unmatched_files: true
