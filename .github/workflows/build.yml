@@ -127,7 +127,7 @@ jobs:
           # dist/mc-yaml-translator.exe, not dist/dist/.
           path: .
 
-      - name: Attach to GitHub Release
+      - name: Attach assets to a draft GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           files: |
@@ -136,3 +136,9 @@ jobs:
           generate_release_notes: true
           fail_on_unmatched_files: true
           overwrite_files: true
+          draft: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          draft: false
